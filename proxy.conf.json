@@ -1,0 +1,26 @@
+{
+    "/pos_available_configs": {
+        "target": "https://getit.posgo.cl",
+        "secure": false,
+        "changeOrigin": true,
+        "logLevel": "debug"
+    },
+    "/pos_validate_session": {
+        "target": "https://getit.posgo.cl",
+        "secure": false,
+        "changeOrigin": true,
+        "logLevel": "debug"
+    },
+    "/pos_close_session": {
+        "target": "https://getit.posgo.cl",
+        "secure": false,
+        "changeOrigin": true,
+        "logLevel": "debug"
+    },
+    "/create_orders_from_self_service": {
+        "target": "https://getit.posgo.cl",
+        "secure": false,
+        "changeOrigin": true,
+        "logLevel": "debug"
+    }
+}
