@@ -1,14 +1,16 @@
 import axios from 'axios';
+import ApiConfig from './ApiConfig';
 
 const DB_NAME = 'getit';
 const USER_KEY = 'pos-authenticated-user';
 
 const AuthService = {
-    async authenticateUser(username, password) {
+    async authenticateUser(username, password, apiUrl) {
         console.log('Autenticando usuario:', username);
+        const baseUrl = apiUrl || ApiConfig.getBaseUrl();
         try {
             const response = await axios.post(
-                '/authenticate_user',
+                `${baseUrl}/authenticate_user`,
                 {
                     username,
                     password,

@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CheckCircle, ShoppingBag, ArrowRight } from 'lucide-react';
 import BrandLogo from '../common/BrandLogo';
 
 const ThankYouScreen = () => {
     const navigate = useNavigate();
-    const [countdown, setCountdown] = useState(5);
+    const location = useLocation();
+    const orderNumber = location.state?.orderNumber || '';
+    const [countdown, setCountdown] = useState(8);
 
     useEffect(() => {
         if (countdown <= 0) {
@@ -69,6 +71,35 @@ const ThankYouScreen = () => {
                 >
                     Su transacción ha sido procesada con éxito.
                 </motion.p>
+
+                {orderNumber && (
+                    <motion.div
+                        className="rounded-xl py-6 px-4 mb-4"
+                        style={{
+                            backgroundColor: '#0E8164',
+                            border: '3px solid #0E8164'
+                        }}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: 0.5 }}
+                    >
+                        <p className="text-sm font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                            Número de pedido
+                        </p>
+                        <motion.p
+                            className="text-6xl font-black"
+                            style={{ color: '#ffffff', letterSpacing: '-0.02em' }}
+                            initial={{ scale: 0.5, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ delay: 0.7, type: 'spring', stiffness: 200 }}
+                        >
+                            {orderNumber}
+                        </motion.p>
+                        <p className="text-sm mt-2" style={{ color: 'rgba(255,255,255,0.75)' }}>
+                            Espere su llamado
+                        </p>
+                    </motion.div>
+                )}
 
                 <motion.div
                     className="rounded-xl py-6 px-4 shadow-inner"

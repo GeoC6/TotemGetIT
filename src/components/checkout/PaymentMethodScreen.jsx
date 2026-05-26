@@ -1,19 +1,45 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useAppContext } from '../../context/AppContext';
 import logo from '../../assets/logo-getit.png';
 import logoPosgo from '../../assets/logo-posgo.png';
 import tarjetaImg from '../../assets/tarjeta.png';
 
 const PaymentMethodScreen = () => {
     const { total } = useCart();
+    const { settings, setOrderType } = useAppContext();
     const navigate = useNavigate();
     const [visible, setVisible] = useState(false);
+    const [checkingXSign, setCheckingXSign] = useState(false);
+    const [xsignError, setXsignError] = useState(false);
 
     useEffect(() => {
         const t = setTimeout(() => setVisible(true), 50);
         return () => clearTimeout(t);
     }, []);
+
+    const handleOrderTypeClick = async (type) => {
+        setXsignError(false);
+        setCheckingXSign(true);
+        try {
+            const xsignUrl = settings?.xsignUrl || 'http://localhost:5999';
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 2000);
+            const response = await fetch(`${xsignUrl}/ping`, { signal: controller.signal });
+            clearTimeout(timeout);
+            if (response.ok) {
+                setOrderType(type);
+                navigate('/operate-card');
+            } else {
+                setXsignError(true);
+            }
+        } catch {
+            setXsignError(true);
+        } finally {
+            setCheckingXSign(false);
+        }
+    };
 
     return (
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f5f5f5' }}>
@@ -72,40 +98,76 @@ const PaymentMethodScreen = () => {
                     </p>
                 </div>
 
-                {/* Card grande — ocupa el ancho disponible */}
-                <button
-                    onClick={() => navigate('/operate-card')}
-                    style={{
-                        background: 'white',
-                        border: '4px solid transparent',
-                        borderRadius: '28px',
-                        padding: '4rem 0',
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                        transition: 'all 0.2s ease, opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: '2.5rem',
-                        width: '100%',
+                {/* Dos botones: Para Servir / Para Llevar */}
+                <div style={{
+                    display: 'flex', gap: '2rem', width: '100%', maxWidth: '800px',
+                    opacity: visible ? 1 : 0,
+                    transform: visible ? 'translateY(0)' : 'translateY(40px)',
+                    transition: 'opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s'
+                }}>
+                    {[
+                        { type: 'servir', label: 'Para Servir', icon: '🍽️' },
+                        { type: 'llevar', label: 'Para Llevar', icon: '🛍️' },
+                    ].map(({ type, label, icon }) => (
+                        <button
+                            key={type}
+                            onClick={() => handleOrderTypeClick(type)}
+                            disabled={checkingXSign}
+                            style={{
+                                flex: 1,
+                                background: 'white',
+                                border: `4px solid ${xsignError ? '#ef4444' : 'transparent'}`,
+                                borderRadius: '28px',
+                                padding: '3rem 1rem',
+                                cursor: checkingXSign ? 'wait' : 'pointer',
+                                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                                transition: 'all 0.2s ease',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                gap: '1.5rem',
+                                opacity: checkingXSign ? 0.7 : 1,
+                            }}
+                            onMouseEnter={e => {
+                                if (checkingXSign) return;
+                                e.currentTarget.style.borderColor = xsignError ? '#ef4444' : '#0E8164';
+                                e.currentTarget.style.transform = 'translateY(-6px)';
+                                e.currentTarget.style.boxShadow = '0 16px 40px rgba(14,129,100,0.2)';
+                            }}
+                            onMouseLeave={e => {
+                                if (checkingXSign) return;
+                                e.currentTarget.style.borderColor = xsignError ? '#ef4444' : 'transparent';
+                                e.currentTarget.style.transform = 'translateY(0)';
+                                e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.1)';
+                            }}
+                        >
+                            <img src={tarjetaImg} alt="Tarjeta" style={{ height: '160px', width: 'auto', objectFit: 'contain' }} />
+                            <span style={{ fontSize: '3rem', lineHeight: 1 }}>{icon}</span>
+                            <span style={{ fontSize: '2.5rem', fontWeight: 800, color: '#0E8164' }}>
+                                {checkingXSign ? 'Verificando...' : label}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+
+                {xsignError && (
+                    <div style={{
+                        background: '#fef2f2',
+                        border: '2px solid #ef4444',
+                        borderRadius: '16px',
+                        padding: '1.2rem 2rem',
+                        textAlign: 'center',
                         maxWidth: '700px',
-                        opacity: visible ? 1 : 0,
-                        transform: visible ? 'translateY(0) scale(1)' : 'translateY(40px) scale(0.95)'
-                    }}
-                    onMouseEnter={e => {
-                        e.currentTarget.style.borderColor = '#0E8164';
-                        e.currentTarget.style.transform = 'translateY(-6px)';
-                        e.currentTarget.style.boxShadow = '0 16px 40px rgba(14,129,100,0.2)';
-                    }}
-                    onMouseLeave={e => {
-                        e.currentTarget.style.borderColor = 'transparent';
-                        e.currentTarget.style.transform = 'translateY(0)';
-                        e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.1)';
-                    }}
-                >
-                    <img src={tarjetaImg} alt="Tarjeta" style={{ height: '220px', width: 'auto', objectFit: 'contain' }} />
-                    <span style={{ fontSize: '3.5rem', fontWeight: 800, color: '#0E8164' }}>Tarjeta</span>
-                </button>
+                        width: '100%'
+                    }}>
+                        <p style={{ fontSize: '1.6rem', fontWeight: 700, color: '#dc2626', margin: 0 }}>
+                            Sistema de pago no disponible
+                        </p>
+                        <p style={{ fontSize: '1.2rem', color: '#991b1b', margin: '0.5rem 0 0 0' }}>
+                            Verifique que la aplicación XSign esté activa e intente nuevamente.
+                        </p>
+                    </div>
+                )}
             </div>
 
             {/* Bottom bar fijo */}

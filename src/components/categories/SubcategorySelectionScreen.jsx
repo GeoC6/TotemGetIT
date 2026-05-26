@@ -1,15 +1,17 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 import { useCart } from '../../context/CartContext';
 import logo from '../../assets/logo-getit.png';
 import logoPosgo from '../../assets/logo-posgo.png';
+import ConfirmCancelModal from '../shared/ConfirmCancelModal';
 
 const getMimeType = (b64) => b64?.startsWith('iVBOR') ? 'image/png' : 'image/jpeg';
 
 const SubcategorySelectionScreen = () => {
     const { categories, sessionData, categoryImages } = useAppContext();
-    const { items } = useCart();
+    const { items, clearCart } = useCart();
+    const [showConfirm, setShowConfirm] = useState(false);
     const navigate = useNavigate();
     const { categoryId } = useParams();
     const totalItems = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
@@ -48,6 +50,7 @@ const SubcategorySelectionScreen = () => {
     };
 
     return (
+        <>
         <div className="subcategory-screen">
             <div className="subcategory-header">
                 <img src={logo} alt="GetIT" className="logo" />
@@ -58,15 +61,6 @@ const SubcategorySelectionScreen = () => {
             </div>
 
             <div className="subcategory-body">
-                <div className="back-button-container">
-                    <button className="btn-back" onClick={handleBackToCategories}>
-                        <svg className="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        Volver a Categorías
-                    </button>
-                </div>
-
                 <h1 className="category-title">{currentCategory?.name}</h1>
                 <p className="category-subtitle">Selecciona una subcategoría</p>
 
@@ -92,18 +86,31 @@ const SubcategorySelectionScreen = () => {
                 </button>
             </div>
 
-            {totalItems > 0 && (
-                <div className="bottom-bar">
-                    <button className="btn-pay" onClick={() => navigate('/payment')}>
-                        Ir a pagar ({totalItems})
-                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                        </svg>
-                    </button>
-                </div>
-            )}
+            <div className="subcategory-footer">
+                <button className="btn-back" onClick={handleBackToCategories}>
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    Volver al menú
+                </button>
+                {totalItems > 0 && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                        <button className="btn-cancel" onClick={() => setShowConfirm(true)}>
+                            Cancelar todo
+                        </button>
+                        <button className="btn-pay" onClick={() => navigate('/payment')}>
+                            Ir a pagar ({totalItems})
+                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                            </svg>
+                        </button>
+                    </div>
+                )}
+            </div>
 
             <style>{`
+                @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@900&display=swap');
+
                 * {
                     box-sizing: border-box;
                 }
@@ -113,6 +120,7 @@ const SubcategorySelectionScreen = () => {
                     display: flex;
                     flex-direction: column;
                     background: #f5f5f5;
+                    overflow-x: hidden;
                 }
 
                 .subcategory-header {
@@ -152,50 +160,56 @@ const SubcategorySelectionScreen = () => {
 
                 .subcategory-body {
                     flex: 1;
-                    padding: 3rem 3rem 4rem;
+                    padding: 1.5rem 1.5rem 6rem;
                     max-width: 1800px;
                     width: 100%;
                     margin: 0 auto;
+                    box-sizing: border-box;
                 }
 
-                .back-button-container {
-                    margin-bottom: 2rem;
+                .subcategory-footer {
+                    position: fixed;
+                    bottom: 0;
+                    left: 0;
+                    right: 0;
+                    background: white;
+                    padding: 0.75rem 2rem;
+                    box-shadow: 0 -4px 12px rgba(0,0,0,0.08);
+                    border-top: 2px solid #e5e7eb;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    z-index: 40;
                 }
 
                 .btn-back {
                     display: flex;
                     align-items: center;
-                    gap: 0.75rem;
-                    background: white;
-                    color: #0E8164;
-                    border: 2px solid #0E8164;
-                    border-radius: 12px;
-                    padding: 1rem 2rem;
-                    font-size: 1.125rem;
-                    font-weight: 600;
+                    gap: 0.5rem;
+                    padding: 0.75rem 2rem;
+                    background: #0E8164;
+                    color: white;
+                    border: none;
+                    border-radius: 50px;
+                    font-size: 1.1rem;
+                    font-weight: 800;
                     cursor: pointer;
-                    transition: all 0.3s ease;
-                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                    transition: all 0.2s;
+                    white-space: nowrap;
                 }
 
                 .btn-back:hover {
-                    background: #0E8164;
-                    color: white;
-                    transform: translateX(-4px);
-                    box-shadow: 0 4px 12px rgba(14, 129, 100, 0.2);
-                }
-
-                .btn-back .icon {
-                    width: 1.25rem;
-                    height: 1.25rem;
+                    background: #0a6b52;
                 }
 
                 .category-title {
-                    font-size: 2.5rem;
-                    font-weight: 700;
-                    color: #1a1a1a;
+                    font-family: 'Montserrat', sans-serif;
+                    font-size: 3rem;
+                    font-weight: 900;
+                    color: #0E8164;
                     text-align: center;
                     margin-bottom: 0.5rem;
+                    letter-spacing: -0.02em;
                 }
 
                 .category-subtitle {
@@ -209,22 +223,24 @@ const SubcategorySelectionScreen = () => {
                     display: grid;
                     grid-template-columns: repeat(3, 1fr);
                     gap: 2.5rem;
-                    margin-bottom: 4rem;
+                    margin-bottom: 2rem;
                 }
 
                 .subcategory-card {
                     background: white;
                     border: 3px solid transparent;
                     border-radius: 20px;
-                    padding: 2.5rem 2rem;
+                    padding: 1.5rem 1rem;
                     cursor: pointer;
                     transition: all 0.3s ease;
                     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
                     display: flex;
                     flex-direction: column;
                     align-items: center;
-                    gap: 1.5rem;
-                    min-height: 320px;
+                    gap: 1rem;
+                    min-height: 200px;
+                    box-sizing: border-box;
+                    min-width: 0;
                 }
 
                 .subcategory-card:hover {
@@ -234,8 +250,8 @@ const SubcategorySelectionScreen = () => {
                 }
 
                 .subcategory-image {
-                    width: 200px;
-                    height: 200px;
+                    width: min(200px, 80%);
+                    aspect-ratio: 1;
                     border-radius: 16px;
                     overflow: hidden;
                     display: flex;
@@ -259,13 +275,13 @@ const SubcategorySelectionScreen = () => {
 
                 .btn-all {
                     display: block;
-                    margin: 0 auto;
+                    margin: 0 auto 2.5rem;
                     background: #DC2626;
                     color: white;
                     border: none;
-                    border-radius: 16px;
-                    padding: 1.75rem 5rem;
-                    font-size: 1.875rem;
+                    border-radius: 12px;
+                    padding: 1.25rem 4rem;
+                    font-size: 1.5rem;
                     font-weight: 700;
                     cursor: pointer;
                     transition: all 0.3s ease;
@@ -274,8 +290,8 @@ const SubcategorySelectionScreen = () => {
 
                 .btn-all:hover {
                     background: #B91C1C;
-                    transform: translateY(-3px);
-                    box-shadow: 0 8px 24px rgba(220, 38, 38, 0.4);
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
                 }
 
                 @media (max-width: 1400px) {
@@ -287,7 +303,7 @@ const SubcategorySelectionScreen = () => {
 
                 @media (max-width: 1024px) {
                     .subcategory-grid {
-                        grid-template-columns: repeat(2, 1fr);
+                        grid-template-columns: repeat(3, 1fr);
                     }
                 }
 
@@ -297,7 +313,7 @@ const SubcategorySelectionScreen = () => {
                     }
 
                     .subcategory-grid {
-                        grid-template-columns: 1fr;
+                        grid-template-columns: repeat(3, 1fr);
                         gap: 1.5rem;
                     }
 
@@ -321,17 +337,24 @@ const SubcategorySelectionScreen = () => {
                     }
                 }
 
-                .bottom-bar {
-                    position: fixed;
-                    bottom: 0;
-                    left: 0;
-                    right: 0;
-                    background: white;
-                    padding: 1rem 2rem;
+                .btn-cancel {
                     display: flex;
-                    justify-content: flex-end;
-                    box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
-                    z-index: 40;
+                    align-items: center;
+                    gap: 0.4rem;
+                    background: white;
+                    color: #DC2626;
+                    border: 2px solid #DC2626;
+                    border-radius: 50px;
+                    padding: 0.65rem 1.4rem;
+                    font-size: 0.9rem;
+                    font-weight: 700;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                    white-space: nowrap;
+                }
+
+                .btn-cancel:hover {
+                    background: #fee2e2;
                 }
 
                 .btn-pay {
@@ -342,11 +365,12 @@ const SubcategorySelectionScreen = () => {
                     color: white;
                     border: none;
                     border-radius: 50px;
-                    padding: 0.9rem 1.8rem;
-                    font-size: 1rem;
-                    font-weight: 700;
+                    padding: 0.75rem 2rem;
+                    font-size: 1.1rem;
+                    font-weight: 800;
                     cursor: pointer;
                     transition: all 0.2s;
+                    white-space: nowrap;
                 }
 
                 .btn-pay:hover {
@@ -354,6 +378,13 @@ const SubcategorySelectionScreen = () => {
                 }
             `}</style>
         </div>
+
+        <ConfirmCancelModal
+            isOpen={showConfirm}
+            onConfirm={() => { setShowConfirm(false); clearCart(); navigate('/'); }}
+            onCancel={() => setShowConfirm(false)}
+        />
+        </>
     );
 };
 

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import CombosService from '../services/CombosService';
+import ImageCacheAPIService from '../services/ImageCacheAPIService';
 import { useAppContext } from './AppContext';
 
 const CombosContext = createContext();
@@ -8,104 +9,84 @@ export const useCombos = () => useContext(CombosContext);
 
 export const CombosProvider = ({ children }) => {
     const { sessionData } = useAppContext();
-    const [showSuggestionsModal, setShowSuggestionsModal] = useState(false);
-    const [currentProduct, setCurrentProduct] = useState(null);
-    const [suggestedCombo, setSuggestedCombo] = useState(null);
-    const [loading, setLoading] = useState(false);
-
-    const suggestionsCache = useRef({});
+    // { [productId]: { loaded: bool, has_combos: bool, combo_groups: [...] } }
+    const comboGroupsCache = useRef({});
+    const [cacheReady, setCacheReady] = useState(false);
 
     useEffect(() => {
         if (sessionData?.products?.length) {
-            suggestionsCache.current = {};
+            comboGroupsCache.current = {};
+            setCacheReady(false);
+
             const totemProducts = sessionData.products.filter(p => p.is_totem);
 
-            Promise.all(
-                totemProducts.map(async (product) => {
-                    try {
-                        const result = await CombosService.getProductSuggestions(product.id);
-                        if (result.success && result.hasSuggestions) {
-                            const basicCombo = result.suggested_combos[0];
-                            const detailResult = await CombosService.getComboDetail(basicCombo.id);
-                            if (detailResult.success) {
-                                suggestionsCache.current[product.id] = {
-                                    ...basicCombo,
-                                    image_base64: detailResult.combo.image_base64 || basicCombo.image_base64,
-                                    products: detailResult.combo.products || []
-                                };
-                                return;
-                            }
-                        }
-                        suggestionsCache.current[product.id] = null;
-                    } catch {
-                        suggestionsCache.current[product.id] = null;
-                    }
-                })
-            );
+            const BATCH_SIZE = 5;
+            const processProduct = async (product) => {
+                try {
+                    const result = await CombosService.getProductComboGroups(product.id, true);
+                    comboGroupsCache.current[product.id] = {
+                        loaded: true,
+                        has_combos: result.has_combos,
+                        combo_groups: result.combo_groups || []
+                    };
+                } catch {
+                    comboGroupsCache.current[product.id] = {
+                        loaded: true,
+                        has_combos: false,
+                        combo_groups: []
+                    };
+                }
+            };
+
+            const runBatched = async () => {
+                for (let i = 0; i < totemProducts.length; i += BATCH_SIZE) {
+                    const batch = totemProducts.slice(i, i + BATCH_SIZE);
+                    await Promise.all(batch.map(processProduct));
+                }
+            };
+
+            runBatched().then(() => {
+                setCacheReady(true);
+
+                // Cachear imágenes de productos bebida en el proxy local para acceso offline
+                ImageCacheAPIService.cacheDrinkImages(comboGroupsCache.current)
+                    .catch(() => {});
+            });
         }
     }, [sessionData]);
 
-    const checkSuggestions = useCallback(async (product) => {
-        setLoading(true);
-
+    // Async fetch + cache on demand (fallback if preload missed a product)
+    const getComboGroups = useCallback(async (productId) => {
+        const cached = comboGroupsCache.current[productId];
+        if (cached?.loaded) {
+            console.log(`[Combos] producto ${productId} desde caché → has_combos=${cached.has_combos} grupos=${cached.combo_groups.length}`, cached.combo_groups.map(g => g.drink_group?.name));
+            return { has_combos: cached.has_combos, combo_groups: cached.combo_groups };
+        }
         try {
-            if (product.id in suggestionsCache.current) {
-                const cached = suggestionsCache.current[product.id];
-                if (cached) {
-                    setCurrentProduct(product);
-                    setSuggestedCombo(cached);
-                    setShowSuggestionsModal(true);
-                    return true;
-                }
-                return false;
-            }
-
-            const result = await CombosService.getProductSuggestions(product.id);
-
-            if (result.success && result.hasSuggestions) {
-                const basicCombo = result.suggested_combos[0];
-                const detailResult = await CombosService.getComboDetail(basicCombo.id);
-
-                if (detailResult.success) {
-                    const fullCombo = {
-                        ...basicCombo,
-                        image_base64: detailResult.combo.image_base64 || basicCombo.image_base64,
-                        products: detailResult.combo.products || []
-                    };
-
-                    suggestionsCache.current[product.id] = fullCombo;
-
-                    setCurrentProduct(product);
-                    setSuggestedCombo(fullCombo);
-                    setShowSuggestionsModal(true);
-                    return true;
-                }
-                return false;
-            } else {
-                suggestionsCache.current[product.id] = null;
-                return false;
-            }
-        } catch (error) {
-            console.error('CombosContext ERROR:', error);
-            return false;
-        } finally {
-            setLoading(false);
+            const result = await CombosService.getProductComboGroups(productId, true);
+            console.log(`[Combos] producto ${productId} desde API → has_combos=${result.has_combos} grupos=${(result.combo_groups||[]).length}`, (result.combo_groups||[]).map(g => g.drink_group?.name));
+            comboGroupsCache.current[productId] = {
+                loaded: true,
+                has_combos: result.has_combos,
+                combo_groups: result.combo_groups || []
+            };
+            return { has_combos: result.has_combos, combo_groups: result.combo_groups || [] };
+        } catch {
+            return { has_combos: false, combo_groups: [] };
         }
     }, []);
 
-    const closeSuggestionsModal = useCallback(() => {
-        setShowSuggestionsModal(false);
-        setCurrentProduct(null);
-        setSuggestedCombo(null);
+    // Synchronous read from cache — returns null if not yet loaded
+    const hasComboGroupsSync = useCallback((productId) => {
+        const cached = comboGroupsCache.current[productId];
+        if (!cached?.loaded) return null;
+        return cached.has_combos;
     }, []);
 
     const value = {
-        showSuggestionsModal,
-        currentProduct,
-        suggestedCombo,
-        loading,
-        checkSuggestions,
-        closeSuggestionsModal
+        getComboGroups,
+        hasComboGroupsSync,
+        cacheReady
     };
 
     return (

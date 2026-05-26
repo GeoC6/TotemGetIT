@@ -1,6 +1,7 @@
 import axios from 'axios';
 import connectionService from './ConnectionService';
 import AuthService from './AuthService';
+import ApiConfig from './ApiConfig';
 
 const PRODUCTS_KEY = 'pos-products';
 const SESSION_KEY = 'pos-session';
@@ -132,13 +133,13 @@ const OfflineService = {
             console.log('Enviando validacion a Odoo...');
 
             const response = await axios.post(
-                `/pos_validate_session`,
+                `${ApiConfig.getBaseUrl()}/pos_validate_session`,
                 {
                     pin: pin,
                     user_id: userId
                 },
                 {
-                    timeout: 30000,
+                    timeout: 180000,
                     headers: {
                         'Content-Type': 'application/json',
                     }
@@ -197,10 +198,10 @@ const OfflineService = {
             }
 
             const response = await axios.post(
-                `/pos_close_session`,
+                `${ApiConfig.getBaseUrl()}/pos_close_session`,
                 formData,
                 {
-                    timeout: 30000,
+                    timeout: 180000,
                     headers: {
                         'Content-Type': 'application/x-www-form-urlencoded',
                     }

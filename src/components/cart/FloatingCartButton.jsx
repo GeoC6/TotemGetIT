@@ -4,6 +4,7 @@ import { useCart } from '../../context/CartContext';
 import { useAppContext } from '../../context/AppContext';
 import { useXSignConnection } from '../../context/XSignConnectionContext';
 import CartItem from './CartItem';
+import ConfirmCancelModal from '../shared/ConfirmCancelModal';
 
 const FloatingCartButton = () => {
     const { items, total, clearCart } = useCart();
@@ -15,6 +16,7 @@ const FloatingCartButton = () => {
     const [isAnimating, setIsAnimating] = useState(false);
     const [pulseAnimation, setPulseAnimation] = useState(false);
     const [bounceAnimation, setBounceAnimation] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
 
     // Calcular cantidad total de items
     const itemCount = items.reduce((count, item) => count + item.quantity, 0);
@@ -230,10 +232,10 @@ const FloatingCartButton = () => {
                                     </button>
 
                                     <button
-                                        onClick={clearCart}
+                                        onClick={() => setShowConfirm(true)}
                                         className="clear-button"
                                     >
-                                        Vaciar carrito
+                                        Cancelar todo
                                     </button>
                                 </div>
                             </div>
@@ -655,22 +657,19 @@ const FloatingCartButton = () => {
 
                 .clear-button {
                     width: 100%;
-                    background: #ef4444;
-                    color: white;
-                    border: none;
+                    background: white;
+                    color: #DC2626;
+                    border: 2px solid #DC2626;
                     padding: 0.875rem 1.5rem;
-                    border-radius: 12px;
+                    border-radius: 50px;
                     font-size: 1rem;
                     font-weight: 700;
                     cursor: pointer;
                     transition: all 200ms ease;
-                    box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
                 }
 
                 .clear-button:hover {
-                    background: #dc2626;
-                    transform: translateY(-1px);
-                    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+                    background: #fee2e2;
                 }
 
                 @keyframes overlayEnter {
@@ -708,6 +707,12 @@ const FloatingCartButton = () => {
                     }
                 }
             `}</style>
+
+            <ConfirmCancelModal
+                isOpen={showConfirm}
+                onConfirm={() => { setShowConfirm(false); setIsOpen(false); clearCart(); }}
+                onCancel={() => setShowConfirm(false)}
+            />
         </>
     );
 };

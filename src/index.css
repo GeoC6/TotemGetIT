@@ -25,6 +25,29 @@ body {
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--background-color);
   overscroll-behavior-y: none;
+  /* Bloquear menú contextual de press largo en Android/iOS */
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Permitir selección de texto en inputs */
+input, textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Bloquear menú contextual en imágenes */
+img {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-drag: none;
+  pointer-events: none;
+}
+
+/* Bloquear highlight de tap en Android */
+* {
+  -webkit-tap-highlight-color: transparent;
 }
 
 button,

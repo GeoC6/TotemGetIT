@@ -21,11 +21,6 @@ export const TbkConnectionProvider = ({ children }) => {
         globalTbkInitialState = isConnected;
     }, [isConnected]);
 
-    // Log para depurar cambios en el estado
-    useEffect(() => {
-        console.log(`TBK Connection Status changed: ${isConnected ? 'CONNECTED' : 'DISCONNECTED'}`);
-    }, [isConnected]);
-
     return (
         <TbkConnectionContext.Provider value={{ isConnected, setIsConnected }}>
             {children}

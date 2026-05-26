@@ -20,7 +20,7 @@
   ],
   "start_url": "/",
   "display": "fullscreen",
-  "orientation": "landscape",
+  "orientation": "portrait",
   "theme_color": "#D32F2F",
   "background_color": "#ffffff"
 }

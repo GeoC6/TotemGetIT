@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useCallback, useEffect } from 'react';
 import AuthService from '../services/AuthService';
 import ImageCacheAPIService from '../services/ImageCacheAPIService';
+import ApiConfig from '../services/ApiConfig';
 
 const AppContext = createContext();
 
@@ -28,8 +29,10 @@ export const AppProvider = ({ children }) => {
     const [paymentMethods, setPaymentMethods] = useState([]);
     const [authenticatedUser, setAuthenticatedUser] = useState(null);
     const [categoryImages, setCategoryImages] = useState({});
+    const [orderType, setOrderType] = useState(null);
 
     const updateSettings = useCallback((newSettings) => {
+        if (newSettings.apiUrl) ApiConfig.setBaseUrl(newSettings.apiUrl);
         setSettings(prev => ({ ...prev, ...newSettings }));
         Object.entries(newSettings).forEach(([key, value]) => {
             if (['button_color', 'background_color', 'primary_color', 'secondary_color', 'header_color', 'card_color', 'box_color'].includes(key)) {
@@ -71,6 +74,15 @@ export const AppProvider = ({ children }) => {
         setSessionData(data);
         setProducts(data.products || []);
         setCategories(data.categories || []);
+
+        // ── LOG PRODUCTOS Y CATEGORÍAS ─────────────────────────
+        const prods = data.products || [];
+        const cats = data.categories || [];
+        console.log('═══════════ CATEGORÍAS CARGADAS (' + cats.length + ') ═══════════');
+        cats.forEach(c => console.log(`  [${c.id}] ${c.name}`));
+        console.log('═══════════ PRODUCTOS CARGADOS (' + prods.length + ') ════════════');
+        prods.forEach(p => console.log(`  [${p.id}] ${p.name} | cat_id=${p.category_id} cat=${p.category_name} | subcat_id=${p.subcategory_id ?? '-'} subcat=${p.subcategory_name ?? '-'} | precio=${p.price}`));
+        console.log('═══════════════════════════════════════════════════════════');
         setPaymentMethods(data.payment_methods || []);
 
         if (data?.products) {
@@ -95,40 +107,20 @@ export const AppProvider = ({ children }) => {
         }
 
         if (data?.categories) {
-            ImageCacheAPIService.cacheCategories(data.categories)
-                .then(result => {
-                    console.log(`Categorías: ${result.success} imágenes cacheadas, ${result.skipped} sin imagen`);
-                    const allCatIds = new Set(data.categories.map(c => c.id));
-                    if (data?.products) {
-                        data.products.forEach(p => {
-                            if (p.subcategory_id) allCatIds.add(p.subcategory_id);
-                        });
-                    }
-                    console.log('Fetching imágenes para IDs:', Array.from(allCatIds));
-                    return Promise.all(
-                        Array.from(allCatIds).map(id =>
-                            fetch(`http://localhost:9000/images/categories/${id}`)
-                                .then(r => r.json())
-                                .then(res => {
-                                    console.log(`Categoría ${id}: success=${res.success}, tiene base64=${!!res.image_base64}, largo=${res.image_base64?.length}`);
-                                    return { id, base64: res.success ? res.image_base64 : null };
-                                })
-                                .catch(err => {
-                                    console.error(`Categoría ${id}: fetch falló`, err);
-                                    return { id, base64: null };
-                                })
-                        )
-                    );
-                })
-                .then(results => {
-                    const map = {};
-                    results.forEach(({ id, base64 }) => { if (base64) map[id] = base64; });
-                    console.log('setCategoryImages con keys:', Object.keys(map));
-                    setCategoryImages(map);
-                })
-                .catch(error => {
-                    console.error('Error cacheando imágenes de categorías:', error);
-                });
+            const allCatData = [
+                ...(data.categories || []),
+                ...(data.subcategories || []),
+            ];
+            const map = {};
+            allCatData.forEach(cat => {
+                if (cat.category_image) {
+                    map[cat.id] = cat.category_image;
+                }
+            });
+            console.log('[IMG] categorías con imagen:', Object.keys(map).length, '→', Object.entries(map).map(([id, v]) => `${id}:${v?.length ?? 'null'}`));
+            setCategoryImages(map);
+
+            ImageCacheAPIService.cacheCategories(allCatData).catch(() => {});
         }
     }, []);
 
@@ -188,6 +180,8 @@ export const AppProvider = ({ children }) => {
                 authenticatedUser,
                 updateAuthenticatedUser,
                 clearAuthenticatedUser,
+                orderType,
+                setOrderType,
             }}
         >
             {children}

@@ -1,17 +1,19 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 import { useCart } from '../../context/CartContext';
 import logo from '../../assets/logo-getit.png';
 import logoPosgo from '../../assets/logo-posgo.png';
+import ConfirmCancelModal from '../shared/ConfirmCancelModal';
 
 const getMimeType = (b64) => b64?.startsWith('iVBOR') ? 'image/png' : 'image/jpeg';
 
 const CategorySelectionScreen = () => {
     const { categories, sessionData, categoryImages } = useAppContext();
-    const { items } = useCart();
+    const { items, clearCart } = useCart();
     const navigate = useNavigate();
     const totalItems = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
+    const [showConfirm, setShowConfirm] = useState(false);
 
     const categoriesWithProducts = useMemo(() => {
         if (!categories || !sessionData?.products) return [];
@@ -46,6 +48,7 @@ const CategorySelectionScreen = () => {
     };
 
     return (
+        <>
         <div className="category-screen">
             <div className="category-header">
                 <img src={logo} alt="GetIT" className="logo" />
@@ -55,7 +58,7 @@ const CategorySelectionScreen = () => {
                 </div>
             </div>
 
-            <div className="category-body">
+            <div className="category-body" style={totalItems > 0 ? { paddingBottom: '5rem' } : {}}>
                 <h1 className="menu-title">Menú</h1>
 
                 <div className="category-grid">
@@ -82,6 +85,9 @@ const CategorySelectionScreen = () => {
 
             {totalItems > 0 && (
                 <div className="bottom-bar">
+                    <button className="btn-cancel" onClick={() => setShowConfirm(true)}>
+                        Cancelar todo
+                    </button>
                     <button className="btn-pay" onClick={() => navigate('/payment')}>
                         Ir a pagar ({totalItems})
                         <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -103,6 +109,7 @@ const CategorySelectionScreen = () => {
                     display: flex;
                     flex-direction: column;
                     background: #f5f5f5;
+                    overflow-x: hidden;
                 }
 
                 .category-header {
@@ -112,7 +119,9 @@ const CategorySelectionScreen = () => {
                     justify-content: center;
                     align-items: center;
                     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
-                    position: relative;
+                    position: sticky;
+                    top: 0;
+                    z-index: 100;
                 }
 
                 .logo {
@@ -142,10 +151,11 @@ const CategorySelectionScreen = () => {
 
                 .category-body {
                     flex: 1;
-                    padding: 4rem 3rem;
+                    padding: 0.3rem 1.5rem;
                     max-width: 1800px;
                     width: 100%;
                     margin: 0 auto;
+                    box-sizing: border-box;
                 }
 
                 .menu-title {
@@ -154,7 +164,7 @@ const CategorySelectionScreen = () => {
                     font-weight: 900;
                     font-family: 'Montserrat', sans-serif;
                     color: #0E8164;
-                    margin: 0 0 3rem 0;
+                    margin: 0 0 0.3rem 0;
                     letter-spacing: -0.02em;
                 }
 
@@ -162,22 +172,24 @@ const CategorySelectionScreen = () => {
                     display: grid;
                     grid-template-columns: repeat(3, 1fr);
                     gap: 2.5rem;
-                    margin-bottom: 4rem;
+                    margin-bottom: 2rem;
                 }
 
                 .category-card {
                     background: white;
                     border: 3px solid transparent;
                     border-radius: 20px;
-                    padding: 2.5rem 2rem;
+                    padding: 1.5rem 1rem;
                     cursor: pointer;
                     transition: all 0.3s ease;
                     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
                     display: flex;
                     flex-direction: column;
                     align-items: center;
-                    gap: 1.5rem;
-                    min-height: 320px;
+                    gap: 1rem;
+                    min-height: 200px;
+                    box-sizing: border-box;
+                    min-width: 0;
                 }
 
                 .category-card:hover {
@@ -187,8 +199,8 @@ const CategorySelectionScreen = () => {
                 }
 
                 .category-image {
-                    width: 200px;
-                    height: 200px;
+                    width: min(200px, 80%);
+                    aspect-ratio: 1;
                     border-radius: 16px;
                     overflow: hidden;
                     display: flex;
@@ -212,13 +224,13 @@ const CategorySelectionScreen = () => {
 
                 .btn-all {
                     display: block;
-                    margin: 0 auto;
+                    margin: 0 auto 2.5rem;
                     background: #DC2626;
                     color: white;
                     border: none;
-                    border-radius: 16px;
-                    padding: 1.75rem 5rem;
-                    font-size: 1.875rem;
+                    border-radius: 12px;
+                    padding: 0.875rem 3rem;
+                    font-size: 1.25rem;
                     font-weight: 700;
                     cursor: pointer;
                     transition: all 0.3s ease;
@@ -227,8 +239,8 @@ const CategorySelectionScreen = () => {
 
                 .btn-all:hover {
                     background: #B91C1C;
-                    transform: translateY(-3px);
-                    box-shadow: 0 8px 24px rgba(220, 38, 38, 0.4);
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
                 }
 
                 @media (max-width: 1400px) {
@@ -240,7 +252,7 @@ const CategorySelectionScreen = () => {
 
                 @media (max-width: 1024px) {
                     .category-grid {
-                        grid-template-columns: repeat(2, 1fr);
+                        grid-template-columns: repeat(3, 1fr);
                     }
                 }
 
@@ -254,7 +266,7 @@ const CategorySelectionScreen = () => {
                     }
 
                     .category-grid {
-                        grid-template-columns: 1fr;
+                        grid-template-columns: repeat(3, 1fr);
                         gap: 1.5rem;
                     }
 
@@ -284,11 +296,32 @@ const CategorySelectionScreen = () => {
                     left: 0;
                     right: 0;
                     background: white;
-                    padding: 1rem 2rem;
+                    padding: 0.75rem 2rem;
                     display: flex;
                     justify-content: flex-end;
+                    align-items: center;
+                    gap: 1rem;
                     box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
                     z-index: 40;
+                }
+
+                .btn-cancel {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.4rem;
+                    background: white;
+                    color: #DC2626;
+                    border: 2px solid #DC2626;
+                    border-radius: 50px;
+                    padding: 0.65rem 1.4rem;
+                    font-size: 0.9rem;
+                    font-weight: 700;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                }
+
+                .btn-cancel:hover {
+                    background: #fee2e2;
                 }
 
                 .btn-pay {
@@ -311,6 +344,13 @@ const CategorySelectionScreen = () => {
                 }
             `}</style>
         </div>
+
+        <ConfirmCancelModal
+            isOpen={showConfirm}
+            onConfirm={() => { setShowConfirm(false); clearCart(); navigate('/'); }}
+            onCancel={() => setShowConfirm(false)}
+        />
+        </>
     );
 };
 

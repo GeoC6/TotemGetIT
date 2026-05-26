@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import logo from '../../assets/logo-getit.png';
 import logoPosgo from '../../assets/logo-posgo.png';
+import ConfirmCancelModal from '../shared/ConfirmCancelModal';
 
 const PROXY_URL = 'http://localhost:9000';
 
@@ -38,10 +39,11 @@ const ProductImage = ({ item }) => {
 };
 
 const PaymentScreen = () => {
-    const { total, items, updateQuantity, removeItem } = useCart();
+    const { total, items, updateQuantity, removeItem, clearCart } = useCart();
     const navigate = useNavigate();
     const [isAnimating, setIsAnimating] = useState(false);
     const [showAnimation, setShowAnimation] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
 
     useEffect(() => {
         setTimeout(() => setShowAnimation(true), 50);
@@ -70,6 +72,7 @@ const PaymentScreen = () => {
     };
 
     return (
+        <>
         <div className="payment-container-fixed" style={{ backgroundColor: '#f5f5f5' }}>
             <div className="payment-header-fixed">
                 <button
@@ -85,9 +88,6 @@ const PaymentScreen = () => {
                 <img src={logo} alt="GetIT" className="header-logo-payment" />
 
                 <div className="header-right-group">
-                    <div className="items-count-fixed">
-                        {items.reduce((sum, item) => sum + item.quantity, 0)} PRODUCTOS
-                    </div>
                     <div className="posgo-badge">
                         <img src={logoPosgo} alt="PosGo" className="posgo-badge-logo" />
                         <span className="posgo-badge-text">PosGo.cl</span>
@@ -96,6 +96,9 @@ const PaymentScreen = () => {
             </div>
 
             <div className="products-area-fixed">
+                <div className="items-count-fixed">
+                    {items.reduce((sum, item) => sum + item.quantity, 0)} PRODUCTOS EN TU PEDIDO
+                </div>
                 {items.map((item, index) => (
                     <div
                         key={item.id}
@@ -109,13 +112,8 @@ const PaymentScreen = () => {
 
                             {item.customDescription && (
                                 <div className="customization-fixed">
-                                    <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-                                        <circle cx="12" cy="12" r="10" />
-                                    </svg>
-                                    <div className="customization-content">
-                                        <span className="customization-label">PERSONALIZADO</span>
-                                        <span className="customization-text">{item.customDescription}</span>
-                                    </div>
+                                    <span className="customization-label">+</span>
+                                    <span className="customization-text">{item.customDescription}</span>
                                 </div>
                             )}
                         </div>
@@ -173,11 +171,21 @@ const PaymentScreen = () => {
 
                 <div className="action-buttons-fixed">
                     <button className="back-menu-button-fixed" onClick={handleBackToProducts}>
-                        ← VOLVER AL MENÚ
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        VOLVER AL MENÚ
                     </button>
-                    <button className="proceed-button-fixed" onClick={handleProceedToPayment}>
-                        PROCEDER AL PAGO →
-                    </button>
+                    {items.length > 0 && (
+                        <div className="right-buttons-group">
+                            <button className="cancel-all-button" onClick={() => setShowConfirm(true)}>
+                                CANCELAR TODO
+                            </button>
+                            <button className="proceed-button-fixed" onClick={handleProceedToPayment}>
+                                PROCEDER AL PAGO
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -282,13 +290,12 @@ const PaymentScreen = () => {
                 }
 
                 .items-count-fixed {
-                    background: #f0f0f0;
-                    color: #333;
-                    padding: 0.75rem 1.5rem;
-                    border-radius: 12px;
+                    color: #6b7280;
                     font-weight: 700;
                     font-size: 1rem;
                     letter-spacing: 0.5px;
+                    margin-bottom: 1rem;
+                    text-transform: uppercase;
                 }
 
                 .products-area-fixed {
@@ -359,37 +366,25 @@ const PaymentScreen = () => {
 
                 .customization-fixed {
                     display: flex;
-                    align-items: flex-start;
-                    gap: 0.625rem;
-                    padding: 0.75rem 1.125rem;
-                    background: #ecfdf5;
-                    border-radius: 10px;
-                    border-left: 4px solid #0E8164;
-                }
-
-                .customization-fixed svg {
-                    color: #0E8164;
-                    flex-shrink: 0;
-                    margin-top: 2px;
-                }
-
-                .customization-content {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 0.25rem;
+                    align-items: baseline;
+                    gap: 0.3rem;
+                    margin-top: 0.3rem;
                 }
 
                 .customization-label {
-                    font-size: 0.75rem;
+                    font-size: 0.85rem;
                     font-weight: 700;
                     color: #0E8164;
-                    letter-spacing: 0.5px;
+                    flex-shrink: 0;
                 }
 
                 .customization-text {
-                    font-size: 1rem;
+                    font-size: 0.85rem;
                     color: #6b7280;
-                    font-weight: 600;
+                    font-weight: 500;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
                 }
 
                 .product-right {
@@ -533,10 +528,40 @@ const PaymentScreen = () => {
                 .action-buttons-fixed {
                     display: flex;
                     gap: 1rem;
+                    align-items: center;
+                }
+
+                .right-buttons-group {
+                    display: flex;
+                    align-items: center;
+                    gap: 1.5rem;
+                    flex: 2;
+                }
+
+                .cancel-all-button {
+                    padding: 0.875rem 1.25rem;
+                    border: 2px solid #DC2626;
+                    border-radius: 14px;
+                    font-size: 0.95rem;
+                    font-weight: 700;
+                    cursor: pointer;
+                    background: white;
+                    color: #DC2626;
+                    white-space: nowrap;
+                    transition: all 200ms ease;
+                    flex-shrink: 0;
+                }
+
+                .cancel-all-button:hover {
+                    background: #fee2e2;
                 }
 
                 .back-menu-button-fixed {
                     flex: 1;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 0.5rem;
                     padding: 1.125rem 2rem;
                     border: none;
                     border-radius: 16px;
@@ -553,7 +578,7 @@ const PaymentScreen = () => {
                 }
 
                 .proceed-button-fixed {
-                    flex: 2;
+                    flex: 1;
                     padding: 1.125rem 2rem;
                     border: none;
                     border-radius: 16px;
@@ -592,6 +617,13 @@ const PaymentScreen = () => {
                 }
             `}</style>
         </div>
+
+        <ConfirmCancelModal
+            isOpen={showConfirm}
+            onConfirm={() => { setShowConfirm(false); clearCart(); handleBackToProducts(); }}
+            onCancel={() => setShowConfirm(false)}
+        />
+        </>
     );
 };
 

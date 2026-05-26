@@ -143,6 +143,7 @@ const ProductListWithSidebar = () => {
             hasOptions: true
         });
         setSelectedProduct(null);
+        navigate('/');
     };
 
     const handleModalClose = () => {

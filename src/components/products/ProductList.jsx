@@ -8,11 +8,10 @@ import OfflineService from '../../services/OfflineService';
 import logo from '../../assets/logo-getit.png';
 import logoPosgo from '../../assets/logo-posgo.png';
 
-const ITEMS_PER_PAGE = 12;
 const EXCLUDED_CATEGORIES = ['All', 'Expenses', 'Saleable', 'PoS'];
 
 const ProductList = () => {
-    const { categories, sessionData, settings } = useAppContext();
+    const { categories, sessionData } = useAppContext();
     const { addItem, items } = useCart();
     const navigate = useNavigate();
     const { categoryId, subcategoryId } = useParams();
@@ -20,9 +19,6 @@ const ProductList = () => {
     const totalItems = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
 
     const [filteredProducts, setFilteredProducts] = useState([]);
-    const [displayProducts, setDisplayProducts] = useState([]);
-    const [currentPage, setCurrentPage] = useState(1);
-    const [totalPages, setTotalPages] = useState(1);
     const [loading, setLoading] = useState(true);
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [isOffline, setIsOffline] = useState(!navigator.onLine);
@@ -89,12 +85,9 @@ const ProductList = () => {
             });
 
             setFilteredProducts(filtered);
-            setTotalPages(Math.ceil(filtered.length / ITEMS_PER_PAGE));
-            setCurrentPage(1);
         } catch (error) {
             console.error('Error al filtrar productos:', error);
             setFilteredProducts([]);
-            setTotalPages(1);
         } finally {
             setLoading(false);
         }
@@ -120,17 +113,6 @@ const ProductList = () => {
         filterProducts();
     }, [filterProducts]);
 
-    useEffect(() => {
-        const start = (currentPage - 1) * ITEMS_PER_PAGE;
-        const end = start + ITEMS_PER_PAGE;
-        setDisplayProducts(filteredProducts.slice(start, end));
-    }, [currentPage, filteredProducts]);
-
-    const handlePageChange = (page) => {
-        setCurrentPage(page);
-        document.querySelector('.pl-grid')?.scrollIntoView({ behavior: 'smooth' });
-    };
-
     const handleAddToCart = (product) => {
         if (product.custom_attributes && product.custom_attributes.length > 0) {
             setSelectedProduct(product);
@@ -149,6 +131,7 @@ const ProductList = () => {
             hasOptions: true
         });
         setSelectedProduct(null);
+        navigate('/payment');
     };
 
     const handleModalClose = () => {
@@ -212,82 +195,20 @@ const ProductList = () => {
                         <p>No se encontraron productos</p>
                     </div>
                 ) : (
-                    <>
-                        <div className="pl-grid">
-                            {displayProducts.map((product, index) => (
-                                <div
-                                    key={product.id}
-                                    className="pl-card-anim"
-                                    style={{ animationDelay: `${index * 0.05}s` }}
-                                >
-                                    <ProductCard
-                                        product={product}
-                                        onAddToCart={handleAddToCart}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-
-                        {totalPages > 1 && (
-                            <div className="pl-pagination">
-                                <button
-                                    onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
-                                    disabled={currentPage === 1}
-                                    className="pl-page-btn"
-                                >
-                                    Anterior
-                                </button>
-
-                                <div className="pl-page-numbers">
-                                    {[...Array(Math.min(5, totalPages))].map((_, i) => {
-                                        let pageNum;
-                                        if (totalPages <= 5) {
-                                            pageNum = i + 1;
-                                        } else if (currentPage <= 3) {
-                                            pageNum = i + 1;
-                                        } else if (currentPage >= totalPages - 2) {
-                                            pageNum = totalPages - 4 + i;
-                                        } else {
-                                            pageNum = currentPage - 2 + i;
-                                        }
-
-                                        return (
-                                            <button
-                                                key={pageNum}
-                                                onClick={() => handlePageChange(pageNum)}
-                                                className={`pl-page-num ${currentPage === pageNum ? 'active' : ''}`}
-                                                style={{
-                                                    backgroundColor: currentPage === pageNum ? settings.button_color : 'transparent'
-                                                }}
-                                            >
-                                                {pageNum}
-                                            </button>
-                                        );
-                                    })}
-
-                                    {totalPages > 5 && currentPage < totalPages - 2 && (
-                                        <>
-                                            <span className="pl-ellipsis">...</span>
-                                            <button
-                                                onClick={() => handlePageChange(totalPages)}
-                                                className="pl-page-num"
-                                            >
-                                                {totalPages}
-                                            </button>
-                                        </>
-                                    )}
-                                </div>
-
-                                <button
-                                    onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
-                                    disabled={currentPage === totalPages}
-                                    className="pl-page-btn"
-                                >
-                                    Siguiente
-                                </button>
+                    <div className="pl-grid">
+                        {filteredProducts.map((product, index) => (
+                            <div
+                                key={product.id}
+                                className="pl-card-anim"
+                                style={{ animationDelay: `${index * 0.05}s` }}
+                            >
+                                <ProductCard
+                                    product={product}
+                                    onAddToCart={handleAddToCart}
+                                />
                             </div>
-                        )}
-                    </>
+                        ))}
+                    </div>
                 )}
             </div>
 
@@ -435,21 +356,6 @@ const ProductList = () => {
                     text-align: center;
                 }
 
-                .pl-pagination {
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    gap: 0.5rem;
-                    margin-top: 2rem;
-                    flex-wrap: wrap;
-                }
-
-                .pl-page-numbers {
-                    display: flex;
-                    align-items: center;
-                    gap: 0.25rem;
-                }
-
                 .pl-page-btn {
                     padding: 0.6rem 1.2rem;
                     border: 2px solid #e5e7eb;
@@ -476,6 +382,7 @@ const ProductList = () => {
                     font-size: 0.95rem;
                     font-weight: 600;
                     color: #374151;
+                    display: none;
                     cursor: pointer;
                     transition: all 0.2s;
                 }
@@ -496,7 +403,7 @@ const ProductList = () => {
                     left: 0;
                     right: 0;
                     background: white;
-                    padding: 1rem 2rem;
+                    padding: 0.75rem 2rem;
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
@@ -512,11 +419,12 @@ const ProductList = () => {
                     color: white;
                     border: none;
                     border-radius: 50px;
-                    padding: 0.9rem 1.8rem;
-                    font-size: 1rem;
-                    font-weight: 700;
+                    padding: 0.75rem 2rem;
+                    font-size: 1.1rem;
+                    font-weight: 800;
                     cursor: pointer;
                     transition: all 0.2s;
+                    white-space: nowrap;
                 }
 
                 .pl-back-btn:hover {
@@ -531,8 +439,8 @@ const ProductList = () => {
                     color: white;
                     border: none;
                     border-radius: 50px;
-                    padding: 0.9rem 1.8rem;
-                    font-size: 1rem;
+                    padding: 0.75rem 2rem;
+                    font-size: 1.1rem;
                     font-weight: 700;
                     cursor: pointer;
                     transition: all 0.2s;

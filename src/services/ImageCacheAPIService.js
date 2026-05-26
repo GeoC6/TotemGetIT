@@ -77,7 +77,7 @@ const ImageCacheAPIService = {
         let errorCount = 0;
 
         for (const category of categories) {
-            const imageData = category.totem_image || category.image || category.image_base64 || category.image_1920 || category.image_128 || category.image_256 || category.image_512;
+            const imageData = category.category_image || category.totem_image || category.image || category.image_base64 || category.image_1920 || category.image_128 || category.image_256 || category.image_512;
             if (!category.id || !imageData) {
                 skippedCount++;
                 continue;
@@ -97,6 +97,46 @@ const ImageCacheAPIService = {
 
         console.log(`Categorías: ${successCount} imágenes cacheadas, ${skippedCount} sin imagen, ${errorCount} errores`);
         return { success: successCount, skipped: skippedCount, errors: errorCount };
+    },
+
+    // Cachea las imágenes de los productos bebida (drinks) encontrados en los grupos de combos
+    async cacheDrinkImages(comboGroupsMap) {
+        // comboGroupsMap: { [productId]: { has_combos, combo_groups: [...] } }
+        const seenDrinkIds = new Set();
+        const drinksToCache = [];
+
+        for (const entry of Object.values(comboGroupsMap)) {
+            if (!entry?.has_combos) continue;
+            for (const group of (entry.combo_groups || [])) {
+                for (const drink of (group.drink_group?.products || [])) {
+                    if (drink.id && drink.image_base64 && !seenDrinkIds.has(drink.id)) {
+                        seenDrinkIds.add(drink.id);
+                        drinksToCache.push({ id: drink.id, image_base64: drink.image_base64 });
+                    }
+                }
+            }
+        }
+
+        if (drinksToCache.length === 0) return { success: 0, skipped: 0 };
+
+        let successCount = 0;
+        let skippedCount = 0;
+
+        for (const drink of drinksToCache) {
+            try {
+                await axios.post(
+                    `${API_URL}/images/cache/${drink.id}`,
+                    { imageData: drink.image_base64, mimeType: 'image/jpeg' },
+                    { timeout: 5000 }
+                );
+                successCount++;
+            } catch {
+                skippedCount++;
+            }
+        }
+
+        console.log(`Drinks: ${successCount} imágenes cacheadas, ${skippedCount} errores`);
+        return { success: successCount, skipped: skippedCount };
     },
 
     async getCacheStats() {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import ProductOptionsModal from './ProductOptionsModal';
-import ProductSuggestionsModal from '../combos/ProductSuggestionsModal';
 import { useCart } from '../../context/CartContext';
 import { useCombos } from '../../context/CombosContext';
 
@@ -9,146 +9,43 @@ const ProductCard = ({ product, onAddToCart }) => {
     const [notificationState, setNotificationState] = useState('hidden');
     const [imageLoaded, setImageLoaded] = useState(false);
     const [imageError, setImageError] = useState(false);
-    const [currentCombo, setCurrentCombo] = useState(null);
     const [isProcessing, setIsProcessing] = useState(false);
 
     const { addItem } = useCart();
-    const {
-        checkSuggestions,
-        showSuggestionsModal,
-        currentProduct,
-        suggestedCombo,
-        closeSuggestionsModal,
-        loading
-    } = useCombos();
+    const { hasComboGroupsSync, getComboGroups } = useCombos();
+    const navigate = useNavigate();
 
     const handleAddToCart = async () => {
-        if (isProcessing || loading) {
-            console.log('ProductCard: Operación en progreso, ignorando click');
-            return;
-        }
-
+        if (isProcessing) return;
         setIsProcessing(true);
 
-        console.log('═══════════════════════════════════════════════');
-        console.log('ProductCard: handleAddToCart INICIO');
-        console.log('Producto:', product.id, product.name);
-        console.log('Tiene atributos:', product.custom_attributes?.length > 0);
-
         try {
-            console.log('ProductCard: Verificando sugerencias de combos...');
-            const hasSuggestion = await checkSuggestions(product);
-            console.log('ProductCard: Resultado checkSuggestions:', hasSuggestion);
+            const hasAttributes = product.custom_attributes?.length > 0;
+            let hasCombos = hasComboGroupsSync(product.id);
 
-            if (hasSuggestion) {
-                console.log('ProductCard: HAY combo sugerido, esperando decisión del usuario...');
-                console.log('═══════════════════════════════════════════════');
-                return;
+            // If cache not yet loaded, fetch on demand
+            if (hasCombos === null) {
+                const result = await getComboGroups(product.id);
+                hasCombos = result.has_combos;
             }
 
-            console.log('ProductCard: NO hay combo sugerido, procediendo con flujo normal');
-
-            if (!product.custom_attributes || product.custom_attributes.length === 0) {
-                console.log('ProductCard: Producto sin atributos, agregando directo al carrito');
-                addItem(product);
-                setNotificationState('visible');
-            } else {
-                console.log('ProductCard: Producto con atributos, abriendo modal de opciones');
+            if (hasAttributes || hasCombos) {
                 setShowOptions(true);
+            } else {
+                addItem(product);
+                navigate('/payment');
             }
         } finally {
-            console.log('═══════════════════════════════════════════════');
             setIsProcessing(false);
         }
     };
 
-    const handleSelectProduct = () => {
-        console.log('ProductCard: Usuario seleccionó SOLO el producto');
-        closeSuggestionsModal();
-
-        if (product.custom_attributes && product.custom_attributes.length > 0) {
-            console.log('ProductCard: Abriendo modal de opciones del producto');
-            setShowOptions(true);
-        } else {
-            console.log('ProductCard: Agregando producto al carrito');
-            addItem(product);
-            setNotificationState('visible');
-        }
-    };
-
-    const handleSelectCombo = async () => {
-        console.log('═══════════════════════════════════════════════');
-        console.log('ProductCard: Usuario seleccionó el COMBO');
-        console.log('Combo:', suggestedCombo);
-
-        closeSuggestionsModal();
-
-        const comboAsProduct = {
-            id: `combo-${suggestedCombo.id}`,
-            name: suggestedCombo.name,
-            price: suggestedCombo.combo_price,
-            regular_price: suggestedCombo.regular_price,
-            discount_percent: suggestedCombo.discount_percent,
-            isCombo: true,
-            comboId: suggestedCombo.id,
-            comboProducts: suggestedCombo.products || [],
-            image_base64: suggestedCombo.image_base64 || null,
-            custom_attributes: [],
-            category_limits: {}
-        };
-
-        suggestedCombo.products?.forEach((prod, index) => {
-            if (prod.custom_attributes && prod.custom_attributes.length > 0) {
-                prod.custom_attributes.forEach(attr => {
-                    comboAsProduct.custom_attributes.push({
-                        ...attr,
-                        product_name: prod.name,
-                        product_index: index
-                    });
-                });
-
-                if (prod.category_limits) {
-                    Object.assign(comboAsProduct.category_limits, prod.category_limits);
-                }
-            }
-        });
-
-        console.log('ProductCard: Combo preparado con', comboAsProduct.custom_attributes.length, 'atributos');
-
-        if (comboAsProduct.custom_attributes.length > 0) {
-            console.log('ProductCard: Combo tiene atributos, abriendo modal de opciones');
-            setCurrentCombo(comboAsProduct);
-            setShowOptions(true);
-        } else {
-            console.log('ProductCard: Combo sin atributos, agregando directo al carrito');
-            addItem({
-                id: `combo-${comboAsProduct.comboId}-${Date.now()}`,
-                name: comboAsProduct.name,
-                price: comboAsProduct.price,
-                regular_price: comboAsProduct.regular_price,
-                discount_percent: comboAsProduct.discount_percent,
-                isCombo: true,
-                comboId: comboAsProduct.comboId,
-                comboProducts: comboAsProduct.comboProducts,
-                image_base64: comboAsProduct.image_base64 || null,
-                hasOptions: false
-            });
-            setNotificationState('visible');
-        }
-
-        console.log('═══════════════════════════════════════════════');
-    };
-
     useEffect(() => {
         if (notificationState === 'visible') {
-            const timer = setTimeout(() => {
-                setNotificationState('exiting');
-            }, 1500);
+            const timer = setTimeout(() => setNotificationState('exiting'), 1500);
             return () => clearTimeout(timer);
         } else if (notificationState === 'exiting') {
-            const exitTimer = setTimeout(() => {
-                setNotificationState('hidden');
-            }, 300);
+            const exitTimer = setTimeout(() => setNotificationState('hidden'), 300);
             return () => clearTimeout(exitTimer);
         }
     }, [notificationState]);
@@ -166,17 +63,6 @@ const ProductCard = ({ product, onAddToCart }) => {
     };
 
     const imageSrc = getImageSrc();
-    const hasImage = imageSrc != null;
-
-    const handleImageLoad = () => {
-        setImageLoaded(true);
-        setImageError(false);
-    };
-
-    const handleImageError = () => {
-        setImageError(true);
-        setImageLoaded(false);
-    };
 
     return (
         <>
@@ -269,7 +155,7 @@ const ProductCard = ({ product, onAddToCart }) => {
             `}</style>
 
             <div
-                className={`product-card-clean ${isProcessing || loading ? 'is-processing' : ''}`}
+                className={`product-card-clean ${isProcessing ? 'is-processing' : ''}`}
                 onClick={handleAddToCart}
             >
                 <div className="card-clean-price">
@@ -277,13 +163,13 @@ const ProductCard = ({ product, onAddToCart }) => {
                 </div>
 
                 <div className="card-clean-image">
-                    {hasImage && !imageError ? (
+                    {imageSrc && !imageError ? (
                         <img
                             src={imageSrc}
                             alt={product.name}
                             style={{ opacity: imageLoaded ? 1 : 0, transition: 'opacity 0.3s' }}
-                            onLoad={handleImageLoad}
-                            onError={handleImageError}
+                            onLoad={() => { setImageLoaded(true); setImageError(false); }}
+                            onError={() => { setImageError(true); setImageLoaded(false); }}
                         />
                     ) : (
                         <svg style={{ width: '4rem', height: '4rem', color: '#ccc' }} fill="currentColor" viewBox="0 0 20 20">
@@ -315,68 +201,36 @@ const ProductCard = ({ product, onAddToCart }) => {
 
             {showOptions && (
                 <ProductOptionsModal
-                    product={currentCombo || product}
-                    isCombo={!!currentCombo}
-                    onClose={() => {
-                        setShowOptions(false);
-                        setCurrentCombo(null);
-                    }}
-                    onSubmit={(selectedQuantities, totalPrice, attributesDescription, attribute_lines) => {
-                        if (currentCombo) {
-                            addItem({
-                                id: `combo-${currentCombo.comboId}-${Date.now()}`,
-                                name: currentCombo.name,
-                                price: totalPrice,
-                                base_price: currentCombo.price,
-                                regular_price: currentCombo.regular_price,
-                                discount_percent: currentCombo.discount_percent,
-                                isCombo: true,
-                                comboId: currentCombo.comboId,
-                                comboProducts: currentCombo.comboProducts,
-                                image_base64: currentCombo.image_base64 || null,
-                                customDescription: attributesDescription,
-                                selectedAttributes: selectedQuantities,
-                                attribute_lines: attribute_lines || [],
-                                hasOptions: true
-                            });
-                        } else {
-                            const filteredAttributes = {};
+                    product={product}
+                    isCombo={false}
+                    onClose={() => setShowOptions(false)}
+                    onSubmit={(selectedQuantities, totalPrice, attributesDescription, attribute_lines, drinkSelection) => {
+                        const filteredAttributes = {};
+                        if (product.custom_attributes?.length > 0) {
                             Object.entries(selectedQuantities).forEach(([attrId, qty]) => {
                                 const attr = product.custom_attributes.find(a => a.id === parseInt(attrId));
                                 const defaultQty = attr?.is_default ? attr.default_qty : 0;
                                 const diff = qty - defaultQty;
-                                if (diff !== 0) {
-                                    filteredAttributes[attrId] = diff;
-                                }
-                            });
-                            const productOriginalId = String(product.id).split('-custom-')[0];
-                            addItem({
-                                ...product,
-                                id: `${productOriginalId}-custom-${Date.now()}`,
-                                original_id: productOriginalId,
-                                price: totalPrice,
-                                base_price: product.price,
-                                customDescription: attributesDescription,
-                                selectedAttributes: filteredAttributes,
-                                attribute_lines: attribute_lines || [],
-                                image_base64: product.image_base64,
-                                hasOptions: true
+                                if (diff !== 0) filteredAttributes[attrId] = diff;
                             });
                         }
+                        const productOriginalId = String(product.id).split('-custom-')[0];
+                        addItem({
+                            ...product,
+                            id: `${productOriginalId}-custom-${Date.now()}`,
+                            original_id: productOriginalId,
+                            price: totalPrice,
+                            base_price: product.price,
+                            customDescription: attributesDescription,
+                            selectedAttributes: filteredAttributes,
+                            attribute_lines: attribute_lines || [],
+                            image_base64: product.image_base64,
+                            hasOptions: true,
+                            drinkSelection: drinkSelection || null
+                        });
                         setShowOptions(false);
-                        setCurrentCombo(null);
-                        setNotificationState('visible');
+                        navigate('/payment');
                     }}
-                />
-            )}
-
-            {showSuggestionsModal && currentProduct && suggestedCombo && (
-                <ProductSuggestionsModal
-                    product={currentProduct}
-                    suggestedCombo={suggestedCombo}
-                    onSelectProduct={handleSelectProduct}
-                    onSelectCombo={handleSelectCombo}
-                    onClose={closeSuggestionsModal}
                 />
             )}
         </>

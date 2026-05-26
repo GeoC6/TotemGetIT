@@ -275,19 +275,19 @@ const ProductSuggestionsModal = ({
                 .combo-options {
                     display: flex;
                     justify-content: center;
-                    gap: 2rem;
+                    gap: 1rem;
                 }
 
                 .combo-option {
                     background: white;
-                    border-radius: 20px;
-                    padding: 2rem 1.5rem;
+                    border-radius: 16px;
+                    padding: 1.25rem 1rem;
                     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
                     cursor: pointer;
                     transition: all 0.3s ease;
                     position: relative;
                     flex: 1;
-                    max-width: 350px;
+                    max-width: 260px;
                 }
 
                 .combo-option:hover {
@@ -368,50 +368,50 @@ const ProductSuggestionsModal = ({
 
                 .suggestions-footer {
                     background: white;
-                    padding: 1.5rem 3rem;
-                    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+                    padding: 1.5rem 2rem;
+                    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+                    border-top: 2px solid #e5e7eb;
                     flex-shrink: 0;
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
+                    min-height: 90px;
                 }
 
                 .btn-back {
-                    padding: 1.25rem 2rem;
+                    padding: 1.1rem 2.5rem;
                     background: #0E8164;
                     color: white;
                     border: none;
-                    border-radius: 16px;
-                    font-size: 1.25rem;
-                    font-weight: 700;
+                    border-radius: 50px;
+                    font-size: 1.3rem;
+                    font-weight: 800;
                     cursor: pointer;
-                    transition: all 0.3s ease;
+                    transition: all 0.2s;
                     display: flex;
                     align-items: center;
                     gap: 0.5rem;
+                    white-space: nowrap;
                 }
 
                 .btn-back:hover {
                     background: #0a6b52;
-                    transform: translateY(-2px);
-                    box-shadow: 0 6px 16px rgba(14, 129, 100, 0.3);
                 }
 
                 .btn-checkout {
-                    padding: 1.25rem 3rem;
+                    padding: 1.1rem 2.5rem;
                     background: #f3f4f6;
                     color: #9ca3af;
                     border: none;
-                    border-radius: 16px;
-                    font-size: 1.25rem;
-                    font-weight: 700;
+                    border-radius: 50px;
+                    font-size: 1.3rem;
+                    font-weight: 800;
                     cursor: pointer;
-                    transition: all 0.3s ease;
+                    transition: all 0.2s;
                 }
 
                 .btn-checkout:hover {
                     background: #e5e7eb;
-                    transform: translateY(-2px);
                 }
 
                 @media (max-width: 768px) {
