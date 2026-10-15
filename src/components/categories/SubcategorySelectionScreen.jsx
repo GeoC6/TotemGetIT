@@ -30,11 +30,19 @@ const SubcategorySelectionScreen = () => {
         const subcategoryMap = new Map();
         productsInCategory.forEach(product => {
             if (product.subcategory_id && product.subcategory_name) {
-                subcategoryMap.set(product.subcategory_id, product.subcategory_name);
+                const existing = subcategoryMap.get(product.subcategory_id);
+                const price = parseFloat(product.price) || Infinity;
+                if (!existing || price < existing.minPrice) {
+                    subcategoryMap.set(product.subcategory_id, {
+                        name: product.subcategory_name,
+                        minPrice: price
+                    });
+                }
             }
         });
 
-        return Array.from(subcategoryMap, ([id, name]) => ({ id, name }));
+        return Array.from(subcategoryMap, ([id, { name, minPrice }]) => ({ id, name, minPrice }))
+            .sort((a, b) => a.minPrice - b.minPrice);
     }, [sessionData, categoryId]);
 
     const handleSubcategoryClick = (subcategoryId) => {
@@ -221,7 +229,7 @@ const SubcategorySelectionScreen = () => {
 
                 .subcategory-grid {
                     display: grid;
-                    grid-template-columns: repeat(3, 1fr);
+                    grid-template-columns: repeat(2, 1fr);
                     gap: 2.5rem;
                     margin-bottom: 2rem;
                 }

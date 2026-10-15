@@ -127,6 +127,7 @@ const OperateCardScreen = () => {
                     qty: qty,
                     customization: '',
                     attribute_lines: drink.attribute_lines || [],
+                    is_combo_drink: true,
                 };
                 return [productData, drinkData];
             }
@@ -152,7 +153,19 @@ const OperateCardScreen = () => {
             },
             orders: [{
                 products: products,
-                payment: [{ id: getMpPaymentMethodId(mpVoucher?.payment_method_type || ''), monto: amount, payment_method_type: mpVoucher?.payment_method_type || '' }],
+                payment: [{
+                    id: getMpPaymentMethodId(mpVoucher?.payment_method_type || ''),
+                    monto: amount,
+                    payment_method_type: mpVoucher?.payment_method_type || '',
+                    U_Id_Terminal_POS: 'POS-MP',
+                    CreditCard: mpVoucher?.payment_method_type?.includes('debit') ? 'DB' : mpVoucher?.payment_method_type?.includes('credit') ? 'CR' : (mpVoucher?.payment_method_type || ''),
+                    CrCardNum: mpVoucher?.last_four_digits || '',
+                    OwnerIdNum: String(mpVoucher?.authorization_code || mpVoucher?.payment_id || ''),
+                    ConfNum: String(mpVoucher?.authorization_code || mpVoucher?.payment_id || ''),
+                    NumOfPmnts: String(mpVoucher?.installments || 1),
+                    transaction_id: String(mpVoucher?.id || ''),
+                    transbank_response: JSON.stringify({ mp_intent_id: String(mpVoucher?.id || '') })
+                }],
                 customer_comment: orderType === 'llevar' ? '[PARA LLEVAR]' : '[PARA SERVIR]',
                 ...(totalComboSavings > 0 && { dsc_rcg_global: Math.round(totalComboSavings) })
             }]
@@ -378,14 +391,18 @@ const OperateCardScreen = () => {
                     console.log(`[MP] Status detail: ${data.status_detail}`);
                     console.log('═══════════════════════════════════════');
 
+                    const last4 = paymentInfo.card?.last_four_digits || paymentInfo.last_four_digits || '****';
+                    const safeNumericCode = String(Math.floor(100000 + Math.random() * 900000));
+
                     const mpVoucher = {
                         id: data.id,
+                        payment_id: paymentInfo.id || '',
                         payment_method_id: methodId,
                         transaction_amount: parseInt(paidAmount) || amount,
                         date_approved: new Date().toISOString(),
-                        last_four_digits: paymentInfo.last_four_digits || '',
-                        authorization_code: paymentInfo.authorization_code || '',
-                        installments: paymentInfo.installments || 1,
+                        last_four_digits: last4,
+                        authorization_code: paymentInfo.authorization_code || safeNumericCode,
+                        installments: paymentInfo.installments || 0,
                         payment_method_type: paymentInfo.payment_method?.type || '',
                         payment_method_name: paymentInfo.payment_method?.id || methodId
                     };

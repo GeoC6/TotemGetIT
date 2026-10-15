@@ -4,7 +4,6 @@ import { useCart } from '../../context/CartContext';
 import { useAppContext } from '../../context/AppContext';
 import logo from '../../assets/logo-getit.png';
 import logoPosgo from '../../assets/logo-posgo.png';
-import tarjetaImg from '../../assets/tarjeta.png';
 
 const PaymentMethodScreen = () => {
     const { total } = useCart();
@@ -106,8 +105,29 @@ const PaymentMethodScreen = () => {
                     transition: 'opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s'
                 }}>
                     {[
-                        { type: 'servir', label: 'Para Servir', icon: '🍽️' },
-                        { type: 'llevar', label: 'Para Llevar', icon: '🛍️' },
+                        {
+                            type: 'servir',
+                            label: 'Para Servir',
+                            icon: (
+                                <svg viewBox="0 0 24 24" width="140" height="140" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#0E8164" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                    <path d="M7 4v17m-3 -17v3a3 3 0 1 0 6 0v-3"/>
+                                    <path d="M14 8a3 4 0 1 0 6 0a3 4 0 1 0 -6 0"/>
+                                    <path d="M17 12v9"/>
+                                </svg>
+                            )
+                        },
+                        {
+                            type: 'llevar',
+                            label: 'Para Llevar',
+                            icon: (
+                                <svg viewBox="0 0 24 24" width="140" height="140" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#0E8164" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                    <path d="M6.331 8h11.339a2 2 0 0 1 1.977 2.304l-1.255 8.152a3 3 0 0 1 -2.966 2.544h-6.852a3 3 0 0 1 -2.965 -2.544l-1.255 -8.152a2 2 0 0 1 1.977 -2.304z"/>
+                                    <path d="M9 11v-5a3 3 0 0 1 6 0v5"/>
+                                </svg>
+                            )
+                        },
                     ].map(({ type, label, icon }) => (
                         <button
                             key={type}
@@ -141,8 +161,7 @@ const PaymentMethodScreen = () => {
                                 e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.1)';
                             }}
                         >
-                            <img src={tarjetaImg} alt="Tarjeta" style={{ height: '160px', width: 'auto', objectFit: 'contain' }} />
-                            <span style={{ fontSize: '3rem', lineHeight: 1 }}>{icon}</span>
+                            {icon}
                             <span style={{ fontSize: '2.5rem', fontWeight: 800, color: '#0E8164' }}>
                                 {checkingXSign ? 'Verificando...' : label}
                             </span>

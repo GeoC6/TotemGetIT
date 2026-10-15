@@ -82,9 +82,19 @@ const ProductList = () => {
                 const matchesCategory = categoryId === 'all' || product.category_id === parseInt(categoryId);
                 const matchesSubcategory = !subcategoryId || product.subcategory_id === parseInt(subcategoryId);
                 return matchesCategory && matchesSubcategory;
-            });
+            }).sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
 
-            setFilteredProducts(filtered);
+            // Intercambiar pares para que quede: 2,1 / 4,3 / 6,5
+            const reordered = [];
+            for (let i = 0; i < filtered.length; i += 2) {
+                if (i + 1 < filtered.length) {
+                    reordered.push(filtered[i + 1]);
+                    reordered.push(filtered[i]);
+                } else {
+                    reordered.push(filtered[i]);
+                }
+            }
+            setFilteredProducts(reordered);
         } catch (error) {
             console.error('Error al filtrar productos:', error);
             setFilteredProducts([]);

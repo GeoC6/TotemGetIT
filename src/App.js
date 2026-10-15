@@ -16,6 +16,7 @@ import PaymentMethodScreen from './components/checkout/PaymentMethodScreen';
 import OperateCardScreen from './components/checkout/OperateCardScreen';
 import ThankYouScreen from './components/checkout/ThankYouScreen';
 import WelcomeScreen from './components/welcome/WelcomeScreen';
+import CatalogReloadManager from './components/catalog/CatalogReloadManager';
 import useInactivityTimer from './hooks/useInactivityTimer';
 import { useCart } from './context/CartContext';
 import { CombosProvider } from './context/CombosContext';
@@ -202,6 +203,7 @@ const AppRoutes = ({ isAuthenticated, setIsAuthenticated }) => {
 
   return (
     <>
+      {isAuthenticated && location.pathname !== '/login' && <CatalogReloadManager />}
       {showInactivityWarning && (
         <InactivityWarningModal
           onContinue={handleContinueOrder}
@@ -210,6 +212,7 @@ const AppRoutes = ({ isAuthenticated, setIsAuthenticated }) => {
       )}
       <Routes>
         <Route path="/login" element={<TokenLogin onLogin={handleLogin} />} />
+        <Route path="/welcome" element={<WelcomeScreen />} />
       <Route
         path="/"
         element={

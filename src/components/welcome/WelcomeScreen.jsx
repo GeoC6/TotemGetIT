@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import portada from '../../assets/Totem-Get-it-portada.png';
+import portadaImg from '../../assets/Totem-Get-it-portada.png';
 import BrandLogo from '../common/BrandLogo';
 
 const WelcomeScreen = ({ onStart }) => {
@@ -28,7 +28,7 @@ const WelcomeScreen = ({ onStart }) => {
         <div className={`welcome-screen ${isExiting ? 'exiting' : ''}`}>
             <div className={`content ${isVisible ? 'visible' : ''}`}>
                 <div className="image-wrapper">
-                    <img src={portada} alt="GetIT" className="portada" />
+                    <img className="portada" src={portadaImg} alt="" />
                 </div>
 
                 <div className="cta-section">

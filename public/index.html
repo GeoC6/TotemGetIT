@@ -28,6 +28,18 @@
       requestFullscreen();
       document.removeEventListener('click', onFirstClick);
     }, { once: true });
+
+    // Bloquear pull-to-refresh en Android/Chrome PWA
+    var _startY = 0;
+    document.addEventListener('touchstart', function(e) {
+      _startY = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchmove', function(e) {
+      var scrollTop = document.scrollingElement ? document.scrollingElement.scrollTop : document.documentElement.scrollTop;
+      if (scrollTop === 0 && e.touches[0].clientY > _startY) {
+        e.preventDefault();
+      }
+    }, { passive: false });
   </script>
 </body>
 
